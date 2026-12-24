@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated NeonPop player profile, economy balance, power-ups, equipped skin, and settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching the document ID." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "email": { "type": "string", "description": "Verified Google account email (optional)." },
+        "phoneNumber": { "type": "string", "description": "Linked player phone number (optional)." },
+        "phoneLinkedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp() when phone is saved." },
+        "coins": { "type": "integer", "description": "Player coin balance (starts at 100)." },
+        "highestUnlockedLevel": { "type": "integer", "description": "Highest unlocked level number (1..20)." },
+        "fireballsOwned": { "type": "integer", "description": "Owned Fireball power-up count." },
+        "bombsOwned": { "type": "integer", "description": "Owned Bomb power-up count." },
+        "unlockedSkins": { "type": "array", "description": "Bounded list of unlocked bubble skin IDs." },
+        "equippedSkinId": { "type": "string", "description": "Currently equipped bubble skin ID." },
+        "musicMuted": { "type": "boolean", "description": "Whether background music is muted." },
+        "sfxMuted": { "type": "boolean", "description": "Whether sound effects are muted." },
+        "totalWins": { "type": "integer", "description": "Total completed round wins." },
+        "totalAdsWatched": { "type": "integer", "description": "Total completed rewarded ad claims." },
+        "lastAdRewardAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp() on ad reward claim." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable creation time written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update time written via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "coins",
+        "highestUnlockedLevel",
+        "fireballsOwned",
+        "bombsOwned",
+        "unlockedSkins",
+        "equippedSkinId",
+        "musicMuted",
+        "sfxMuted",
+        "totalWins",
+        "totalAdsWatched",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelScore": {
+      "title": "LevelScore",
+      "description": "Best score and star rating for a completed level.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "levelNumber": { "type": "integer", "description": "Level number (1..20)." },
+        "stars": { "type": "integer", "description": "Best star rating earned (1..3)." },
+        "highScore": { "type": "integer", "description": "Highest score achieved on this level." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "levelNumber", "stars", "highScore", "createdAt", "updatedAt"]
+    },
+    "CoinOrder": {
+      "title": "CoinOrder",
+      "description": "Player-submitted UPI coin pack order awaiting manual payment confirmation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "packId": { "type": "string", "description": "Catalog pack identifier (e.g. pack_5)." },
+        "amountInr": { "type": "integer", "description": "INR price for the pack." },
+        "coinsRequested": { "type": "integer", "description": "Number of coins in the pack." },
+        "upiId": { "type": "string", "description": "Payee UPI ID (9347718394@fam)." },
+        "utrReference": { "type": "string", "description": "User-submitted UPI UTR/reference ID." },
+        "status": { "type": "string", "enum": ["PENDING"], "description": "Initial order status awaiting verification." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "packId",
+        "amountInr",
+        "coinsRequested",
+        "upiId",
+        "utrReference",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated player profile, economy, power-ups, and skin state."
+    },
+    "/users/{userId}/levelScores/{levelId}": {
+      "schema": { "$ref": "#/entities/LevelScore" },
+      "description": "Owner-isolated best score and stars per level."
+    },
+    "/users/{userId}/coinOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/CoinOrder" },
+      "description": "Owner-isolated UPI coin order requests awaiting verification."
+    }
+  }
+}

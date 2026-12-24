@@ -1,0 +1,6 @@
+{
+  "name": "NeonPop",
+  "description": "Blue, pink, and black neon bubble shooting game with levels, coins, power-ups, skins, and cloud progress sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

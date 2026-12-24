@@ -1,0 +1,232 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidPackPair(amountInr, coinsRequested) {
+      return (amountInr == 5 && coinsRequested == 30) ||
+             (amountInr == 10 && coinsRequested == 65) ||
+             (amountInr == 15 && coinsRequested == 100) ||
+             (amountInr == 20 && coinsRequested == 135) ||
+             (amountInr == 25 && coinsRequested == 175) ||
+             (amountInr == 35 && coinsRequested == 200) ||
+             (amountInr == 40 && coinsRequested == 300) ||
+             (amountInr == 50 && coinsRequested == 500) ||
+             (amountInr == 60 && coinsRequested == 600) ||
+             (amountInr == 70 && coinsRequested == 700) ||
+             (amountInr == 80 && coinsRequested == 800) ||
+             (amountInr == 90 && coinsRequested == 900) ||
+             (amountInr == 100 && coinsRequested == 1000);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 120)) &&
+             (!('phoneNumber' in data) || data.phoneNumber == null || (data.phoneNumber is string && data.phoneNumber.size() <= 20)) &&
+             (!('phoneLinkedAt' in data) || data.phoneLinkedAt == null || (data.phoneLinkedAt is timestamp && data.phoneLinkedAt <= request.time)) &&
+             data.coins is int && data.coins >= 0 && data.coins <= 1000000 &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 20 &&
+             data.fireballsOwned is int && data.fireballsOwned >= 0 && data.fireballsOwned <= 999 &&
+             data.bombsOwned is int && data.bombsOwned >= 0 && data.bombsOwned <= 999 &&
+             data.unlockedSkins is list && data.unlockedSkins.size() >= 1 && data.unlockedSkins.size() <= 20 &&
+             data.unlockedSkins[0] is string &&
+             data.equippedSkinId is string && data.equippedSkinId.size() >= 1 && data.equippedSkinId.size() <= 40 &&
+             data.musicMuted is bool &&
+             data.sfxMuted is bool &&
+             data.totalWins is int && data.totalWins >= 0 && data.totalWins <= 100000 &&
+             data.totalAdsWatched is int && data.totalAdsWatched >= 0 && data.totalAdsWatched <= 100000 &&
+             (!('lastAdRewardAt' in data) || data.lastAdRewardAt == null || (data.lastAdRewardAt is timestamp && data.lastAdRewardAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLevelScore(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 20 &&
+             data.stars is int && data.stars >= 1 && data.stars <= 3 &&
+             data.highScore is int && data.highScore >= 0 && data.highScore <= 1000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCoinOrder(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.packId is string && data.packId.size() >= 3 && data.packId.size() <= 30 &&
+             data.amountInr is int &&
+             data.coinsRequested is int &&
+             isValidPackPair(data.amountInr, data.coinsRequested) &&
+             data.upiId is string && data.upiId == '9347718394@fam' &&
+             data.utrReference is string && data.utrReference.size() >= 8 && data.utrReference.size() <= 24 &&
+             data.utrReference.matches('^[a-zA-Z0-9]+$') &&
+             data.status is string && data.status == 'PENDING' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'coins', 'highestUnlockedLevel',
+                         'fireballsOwned', 'bombsOwned', 'unlockedSkins', 'equippedSkinId',
+                         'musicMuted', 'sfxMuted', 'totalWins', 'totalAdsWatched',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'phoneNumber', 'phoneLinkedAt',
+                         'coins', 'highestUnlockedLevel', 'fireballsOwned', 'bombsOwned',
+                         'unlockedSkins', 'equippedSkinId', 'musicMuted', 'sfxMuted',
+                         'totalWins', 'totalAdsWatched', 'lastAdRewardAt',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().coins == 100 &&
+                       incoming().highestUnlockedLevel == 1 &&
+                       incoming().fireballsOwned == 0 &&
+                       incoming().bombsOwned == 0 &&
+                       incoming().totalWins == 0 &&
+                       incoming().totalAdsWatched == 0 &&
+                       incoming().equippedSkinId == 'neon_default' &&
+                       incoming().unlockedSkins.size() == 1 &&
+                       incoming().unlockedSkins[0] == 'neon_default' &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidUserProfile(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Profile & audio settings
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'phoneLinkedAt', 'musicMuted', 'sfxMuted', 'updatedAt']) ||
+                         // Action 2: Round win reward (+35 coins, unlock next level)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'highestUnlockedLevel', 'totalWins', 'updatedAt']) &&
+                           incoming().coins == existing().coins + 35 &&
+                           incoming().totalWins == existing().totalWins + 1 &&
+                           incoming().highestUnlockedLevel >= existing().highestUnlockedLevel &&
+                           incoming().highestUnlockedLevel <= existing().highestUnlockedLevel + 1
+                         ) ||
+                         // Action 3: Watch ad reward (+20 coins)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'totalAdsWatched', 'lastAdRewardAt', 'updatedAt']) &&
+                           incoming().coins == existing().coins + 20 &&
+                           incoming().totalAdsWatched == existing().totalAdsWatched + 1
+                         ) ||
+                         // Action 4: Shop purchase Fireball (50 coins)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'fireballsOwned', 'updatedAt']) &&
+                           incoming().coins == existing().coins - 50 &&
+                           incoming().fireballsOwned == existing().fireballsOwned + 1
+                         ) ||
+                         // Action 5: Shop purchase Bomb (75 coins)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'bombsOwned', 'updatedAt']) &&
+                           incoming().coins == existing().coins - 75 &&
+                           incoming().bombsOwned == existing().bombsOwned + 1
+                         ) ||
+                         // Action 6: Consume owned Fireball or Bomb in-game
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['fireballsOwned', 'updatedAt']) &&
+                           incoming().fireballsOwned == existing().fireballsOwned - 1
+                         ) ||
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['bombsOwned', 'updatedAt']) &&
+                           incoming().bombsOwned == existing().bombsOwned - 1
+                         ) ||
+                         // Action 7: Direct in-game Fireball (50 coins) or Bomb (75 coins)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'updatedAt']) &&
+                           (incoming().coins == existing().coins - 50 || incoming().coins == existing().coins - 75)
+                         ) ||
+                         // Action 8: Equip an already unlocked skin
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['equippedSkinId', 'updatedAt']) &&
+                           incoming().equippedSkinId in existing().unlockedSkins
+                         ) ||
+                         // Action 9: Purchase and equip a new skin (120 / 220 / 350 coins)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'unlockedSkins', 'equippedSkinId', 'updatedAt']) &&
+                           (incoming().coins == existing().coins - 120 || incoming().coins == existing().coins - 220 || incoming().coins == existing().coins - 350) &&
+                           incoming().unlockedSkins.size() == existing().unlockedSkins.size() + 1 &&
+                           incoming().equippedSkinId in incoming().unlockedSkins
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /levelScores/{levelId} {
+        allow get: if isOwner(userId) && isValidId(levelId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(levelId) &&
+                         incoming().keys().hasAll(['userId', 'levelNumber', 'stars', 'highScore', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'levelNumber', 'stars', 'highScore', 'createdAt', 'updatedAt']) &&
+                         isValidLevelScore(incoming());
+
+        allow update: if isValidLevelScore(incoming()) &&
+                         isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(levelId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().levelNumber == existing().levelNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().stars >= existing().stars &&
+                         incoming().highScore >= existing().highScore &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['stars', 'highScore', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      match /coinOrders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(orderId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'packId', 'amountInr', 'coinsRequested',
+                           'upiId', 'utrReference', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'packId', 'amountInr', 'coinsRequested',
+                           'upiId', 'utrReference', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCoinOrder(incoming());
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}
