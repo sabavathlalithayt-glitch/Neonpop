@@ -50,7 +50,7 @@ service cloud.firestore {
              (!('phoneNumber' in data) || data.phoneNumber == null || (data.phoneNumber is string && data.phoneNumber.size() <= 20)) &&
              (!('phoneLinkedAt' in data) || data.phoneLinkedAt == null || (data.phoneLinkedAt is timestamp && data.phoneLinkedAt <= request.time)) &&
              data.coins is int && data.coins >= 0 && data.coins <= 1000000 &&
-             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 20 &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 200 &&
              data.fireballsOwned is int && data.fireballsOwned >= 0 && data.fireballsOwned <= 999 &&
              data.bombsOwned is int && data.bombsOwned >= 0 && data.bombsOwned <= 999 &&
              data.unlockedSkins is list && data.unlockedSkins.size() >= 1 && data.unlockedSkins.size() <= 20 &&
@@ -67,7 +67,7 @@ service cloud.firestore {
 
     function isValidLevelScore(data) {
       return data.userId is string && data.userId == request.auth.uid &&
-             data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 20 &&
+             data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 200 &&
              data.stars is int && data.stars >= 1 && data.stars <= 3 &&
              data.highScore is int && data.highScore >= 0 && data.highScore <= 1000000 &&
              data.createdAt is timestamp && data.createdAt <= request.time &&

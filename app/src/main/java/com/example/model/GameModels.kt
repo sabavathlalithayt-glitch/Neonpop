@@ -14,7 +14,7 @@ object GameConstants {
     const val AD_COIN_REWARD = 20
     const val FIREBALL_COST = 50
     const val BOMB_COST = 75
-    const val TOTAL_LEVELS = 20
+    const val TOTAL_LEVELS = 200
     const val DEFAULT_SKIN_ID = "neon_default"
 }
 

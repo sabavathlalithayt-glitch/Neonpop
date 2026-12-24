@@ -202,3 +202,30 @@ test("UPI coin order validates exact pack pairing, UPI ID, and PENDING status", 
     })
   );
 });
+
+test("Level score accepts level 200 and rejects level 201", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const now = new Date(Date.now() - 1000);
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("levelScores").doc("level_200").set({
+      userId: ALICE_UID,
+      levelNumber: 200,
+      stars: 3,
+      highScore: 4500,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("levelScores").doc("level_201").set({
+      userId: ALICE_UID,
+      levelNumber: 201,
+      stars: 3,
+      highScore: 4500,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});

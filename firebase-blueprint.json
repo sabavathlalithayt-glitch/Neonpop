@@ -11,7 +11,7 @@
         "phoneNumber": { "type": "string", "description": "Linked player phone number (optional)." },
         "phoneLinkedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp() when phone is saved." },
         "coins": { "type": "integer", "description": "Player coin balance (starts at 100)." },
-        "highestUnlockedLevel": { "type": "integer", "description": "Highest unlocked level number (1..20)." },
+        "highestUnlockedLevel": { "type": "integer", "description": "Highest unlocked level number (1..200)." },
         "fireballsOwned": { "type": "integer", "description": "Owned Fireball power-up count." },
         "bombsOwned": { "type": "integer", "description": "Owned Bomb power-up count." },
         "unlockedSkins": { "type": "array", "description": "Bounded list of unlocked bubble skin IDs." },
@@ -47,7 +47,7 @@
       "type": "object",
       "properties": {
         "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
-        "levelNumber": { "type": "integer", "description": "Level number (1..20)." },
+        "levelNumber": { "type": "integer", "description": "Level number (1..200)." },
         "stars": { "type": "integer", "description": "Best star rating earned (1..3)." },
         "highScore": { "type": "integer", "description": "Highest score achieved on this level." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Written via FieldValue.serverTimestamp()." },
